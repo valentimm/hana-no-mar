@@ -30,6 +30,8 @@ Na tela inicial, escolha **Novo Jogo** ou **Continuar**. O progresso fica salvo 
 
 O mouse também funciona nos botões da interface e da loja.
 
+No celular, o direcional na esquerda move o barco e a Hana. À direita ficam **Interagir**, **Turbo** e **Latir**. **Mapa**, **Som** e **Pausa** ficam no topo.
+
 ## O arquipélago
 
 - **Porto Patinha** — cais natal, Pelicano Pipo e a loja de melhorias

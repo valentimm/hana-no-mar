@@ -13,6 +13,14 @@
 
   const keys = new Set();
   const just = new Set();
+  const touch = {
+    active: false,
+    pointerId: null,
+    x: 0,
+    y: 0,
+    boost: false,
+    shown: false,
+  };
 
   const ui = {
     hud: document.getElementById("hud"),
@@ -145,6 +153,11 @@
     toastTimer = 2.4;
   }
 
+  function promptText(hit) {
+    if (!document.body.classList.contains("touch-ui")) return hit.text;
+    return hit.text.replace(/^E \/ Espaço — /, "");
+  }
+
   function setPrompt(msg) {
     if (!msg) hide(ui.prompt);
     else {
@@ -187,6 +200,7 @@
     }
     updateHud();
     saveGame();
+    setTouchVisible(touch.shown || isTouchPreferred());
   }
 
   function islandAt(x, y) {
@@ -513,18 +527,35 @@
     }
   }
 
+  function stickMag() {
+    return Math.hypot(touch.x, touch.y);
+  }
+
   function updateSea(dt) {
     const left = keys.has("ArrowLeft") || keys.has("a") || keys.has("A");
     const right = keys.has("ArrowRight") || keys.has("d") || keys.has("D");
     const up = keys.has("ArrowUp") || keys.has("w") || keys.has("W");
     const down = keys.has("ArrowDown") || keys.has("s") || keys.has("S");
-    const boost = keys.has("Shift");
+    const boost = keys.has("Shift") || touch.boost;
+    const mag = stickMag();
 
     if (left) state.angle -= 2.3 * dt;
     if (right) state.angle += 2.3 * dt;
     if (up) state.speed += (boost ? 90 : 62) * dt;
     if (down) state.speed -= 70 * dt;
-    if (boost && up) {
+
+    if (mag > 0.18) {
+      const target = Math.atan2(touch.y, touch.x);
+      let diff = target - state.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const turn = Math.max(-3.4 * dt, Math.min(3.4 * dt, diff));
+      state.angle += turn;
+      const aligned = Math.max(0.25, Math.cos(diff));
+      state.speed += (boost ? 96 : 68) * mag * aligned * dt;
+    }
+
+    if (boost && (up || mag > 0.18)) {
       state.boostT = 0.2;
       if (Math.random() < 0.08) audio.sail();
     }
@@ -610,16 +641,22 @@
     const right = keys.has("ArrowRight") || keys.has("d") || keys.has("D");
     const up = keys.has("ArrowUp") || keys.has("w") || keys.has("W");
     const down = keys.has("ArrowDown") || keys.has("s") || keys.has("S");
-    const dash = keys.has("Shift");
+    const dash = keys.has("Shift") || touch.boost;
     let vx = 0;
     let vy = 0;
     if (left) vx -= 1;
     if (right) vx += 1;
     if (up) vy -= 1;
     if (down) vy += 1;
+    const mag = stickMag();
+    if (mag > 0.18) {
+      vx = touch.x;
+      vy = touch.y;
+    }
     if (vx || vy) {
       const len = Math.hypot(vx, vy) || 1;
-      const spd = dash ? 92 : 64;
+      const strength = mag > 0.18 ? Math.min(1, mag) : 1;
+      const spd = (dash ? 92 : 64) * strength;
       const nx = state.hx + (vx / len) * spd * dt;
       const ny = state.hy + (vy / len) * spd * dt;
       if (canWalk(nx, state.hy)) state.hx = nx;
@@ -988,9 +1025,10 @@
         if (state.paused) setPrompt("");
         else {
           const hit = nearbyInteract();
-          setPrompt(hit ? hit.text : "");
+          setPrompt(hit ? promptText(hit) : "");
         }
         updateHud();
+        updateTouchUi();
       }
     } catch (err) {
       console.error(err);
@@ -1006,6 +1044,145 @@
     audio.unlock();
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key));
+
+  function unlockAudio() {
+    audio.unlock();
+  }
+  window.addEventListener("pointerdown", unlockAudio, { passive: true });
+  window.addEventListener("touchstart", unlockAudio, { passive: true });
+
+  function isTouchPreferred() {
+    return window.matchMedia("(pointer: coarse)").matches
+      || window.matchMedia("(max-width: 900px)").matches
+      || navigator.maxTouchPoints > 0 && window.matchMedia("(hover: none)").matches;
+  }
+
+  function setTouchVisible(on) {
+    const el = document.getElementById("touch-controls");
+    const playing = state.mode === "sea" || state.mode === "island";
+    const showControls = on && playing && !state.paused;
+    el.classList.toggle("hidden", !showControls);
+    el.setAttribute("aria-hidden", showControls ? "false" : "true");
+    document.body.classList.toggle("touch-ui", on);
+    touch.shown = on;
+  }
+
+  function updateTouchUi() {
+    if (!touch.shown) return;
+    setTouchVisible(true);
+    const btn = document.getElementById("btn-act");
+    if (!ui.dialogue.classList.contains("hidden")) {
+      btn.textContent = "Continuar";
+      return;
+    }
+    const hit = state.mode === "title" ? null : nearbyInteract();
+    if (!hit) btn.textContent = "Interagir";
+    else if (hit.kind === "dock") btn.textContent = "Atracar";
+    else if (hit.kind === "board") btn.textContent = "Embarcar";
+    else if (hit.kind === "dig") btn.textContent = "Cavar";
+    else if (hit.kind === "shop") btn.textContent = "Loja";
+    else if (hit.kind === "npc") btn.textContent = "Falar";
+    else btn.textContent = "Interagir";
+  }
+
+  function bindTouchControls() {
+    const zone = document.getElementById("joystick");
+    const knob = document.getElementById("joystick-knob");
+
+    function setKnob(dx, dy) {
+      knob.style.transform = "translate(" + dx + "px, " + dy + "px)";
+    }
+
+    function releaseStick(pointerId) {
+      if (touch.pointerId !== pointerId) return;
+      touch.pointerId = null;
+      touch.x = 0;
+      touch.y = 0;
+      setKnob(0, 0);
+    }
+
+    function moveStick(e) {
+      if (touch.pointerId !== e.pointerId) return;
+      const rect = zone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const max = rect.width * 0.36;
+      const len = Math.hypot(dx, dy) || 1;
+      if (len > max) {
+        dx = dx / len * max;
+        dy = dy / len * max;
+      }
+      touch.x = dx / max;
+      touch.y = dy / max;
+      setKnob(dx, dy);
+    }
+
+    zone.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      unlockAudio();
+      if (touch.pointerId !== null) return;
+      touch.pointerId = e.pointerId;
+      zone.setPointerCapture(e.pointerId);
+      moveStick(e);
+    });
+    zone.addEventListener("pointermove", (e) => {
+      if (touch.pointerId !== e.pointerId) return;
+      e.preventDefault();
+      moveStick(e);
+    });
+    zone.addEventListener("pointerup", (e) => releaseStick(e.pointerId));
+    zone.addEventListener("pointercancel", (e) => releaseStick(e.pointerId));
+
+    const boostBtn = document.getElementById("btn-boost");
+    const setBoost = (on) => {
+      touch.boost = on;
+      boostBtn.classList.toggle("is-held", on);
+    };
+    boostBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      unlockAudio();
+      boostBtn.setPointerCapture(e.pointerId);
+      setBoost(true);
+    });
+    boostBtn.addEventListener("pointerup", () => setBoost(false));
+    boostBtn.addEventListener("pointercancel", () => setBoost(false));
+    boostBtn.addEventListener("lostpointercapture", () => setBoost(false));
+
+    document.getElementById("btn-act").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      unlockAudio();
+      if (state.mode === "title") return;
+      if (!ui.dialogue.classList.contains("hidden")) {
+        advanceDialogue();
+        return;
+      }
+      if (!state.paused) doInteract();
+    });
+    document.getElementById("btn-bark").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      unlockAudio();
+      bark();
+    });
+
+    const reveal = (e) => {
+      if (e.pointerType === "touch" || e.pointerType === "pen") setTouchVisible(true);
+    };
+    window.addEventListener("pointerdown", reveal, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (e.target.closest && e.target.closest(".panel")) return;
+      e.preventDefault();
+    }, { passive: false });
+
+    setTouchVisible(isTouchPreferred());
+    window.addEventListener("resize", () => {
+      if (isTouchPreferred()) setTouchVisible(true);
+    });
+  }
+
+  bindTouchControls();
 
   document.getElementById("btn-new").addEventListener("click", () => {
     localStorage.removeItem(SAVE_KEY);
@@ -1032,6 +1209,7 @@
     show(ui.title);
     if (hasSave()) show(ui.continueBtn);
     setPrompt("");
+    setTouchVisible(touch.shown || isTouchPreferred());
   });
   document.getElementById("btn-dlg").addEventListener("click", advanceDialogue);
   document.getElementById("btn-shop-close").addEventListener("click", () => {

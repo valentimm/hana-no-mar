@@ -13,29 +13,45 @@ html, body {
   margin: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #071820;
   color: var(--paper);
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #stage {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: grid;
   place-items: center;
   background:
     radial-gradient(ellipse at 50% 20%, #13485a 0%, #071820 62%);
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
 #game {
-  width: min(100vw, calc(100vh * 16 / 9));
-  height: min(100vh, calc(100vw * 9 / 16));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   background: #0a3340;
   box-shadow: 0 0 0 4px #0a2230, 0 18px 50px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #ui {
@@ -50,14 +66,14 @@ html, body {
 
 #hud {
   position: absolute;
-  top: 14px;
+  top: calc(10px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
   display: flex;
   justify-content: space-between;
-  padding: 0 16px;
-  gap: 10px;
+  padding: 0 12px;
+  gap: 8px;
 }
 
 .hud-left, .hud-right {
@@ -81,10 +97,11 @@ html, body {
 }
 
 .icon-btn {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 15px;
+  touch-action: manipulation;
 }
 
 .icon-btn:hover, .menu button:hover, .panel button:hover, .shop-item button:hover {
@@ -125,9 +142,12 @@ html, body {
 }
 
 .panel {
-  width: min(520px, calc(100vw - 32px));
-  padding: 22px 22px 18px;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  padding: 18px 16px 16px;
   text-align: center;
+  -webkit-overflow-scrolling: touch;
 }
 
 .title-panel { width: min(560px, calc(100vw - 32px)); }
@@ -164,7 +184,90 @@ button {
   color: var(--paper);
   background: #1d3b48;
   border: 2px solid #d7b56a;
-  padding: 8px 12px;
+  padding: 10px 12px;
+  touch-action: manipulation;
+}
+
+.hint-touch { display: none; }
+body.touch-ui .hint-desktop { display: none; }
+body.touch-ui .hint-touch { display: block; }
+
+#touch-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+#touch-controls.hidden { display: none !important; }
+
+#joystick, .touch-btn {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#joystick {
+  position: absolute;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(16, 28, 38, 0.55);
+  border: 3px solid #d7b56a;
+  box-shadow: 0 0 0 3px #1b2430, inset 0 0 0 8px rgba(42, 157, 143, 0.25);
+}
+
+#joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: #f0c14a;
+  border: 3px solid #1b2430;
+  box-shadow: inset 0 -4px 0 #c4922e;
+}
+
+#touch-actions {
+  position: absolute;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 72px 72px;
+  grid-template-areas:
+    "bark boost"
+    "act act";
+  gap: 10px;
+  pointer-events: none;
+}
+
+.touch-btn {
+  min-width: 72px;
+  min-height: 56px;
+  padding: 8px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(16, 28, 38, 0.82);
+  border: 3px solid #d7b56a;
+  box-shadow: 0 0 0 2px #1b2430;
+}
+
+#btn-bark { grid-area: bark; }
+#btn-boost { grid-area: boost; }
+#btn-act {
+  grid-area: act;
+  min-height: 64px;
+  background: #1f5d52;
+  font-size: 15px;
+}
+
+.touch-btn.is-held, .touch-btn:active {
+  background: #2a6d78;
+  transform: translateY(1px);
 }
 
 .help-list {
@@ -207,7 +310,70 @@ button {
   border: 2px solid #3d5c68;
 }
 
-@media (max-width: 720px) {
-  #hud { top: 8px; padding: 0 8px; }
-  .chip { font-size: 11px; padding: 4px 7px; }
+@media (max-width: 720px), (pointer: coarse) {
+  #hud { padding: 0 8px; }
+  .chip { font-size: 11px; padding: 5px 7px; }
+  .icon-btn { width: 42px; height: 42px; }
+  h1 { font-size: clamp(28px, 8vw, 44px); }
+  .subtitle { font-size: 14px; }
+}
+
+/* Retrato: o jogo fica em cima e os controles ocupam a faixa de baixo. */
+@media (orientation: portrait) and (max-width: 900px) {
+  #stage {
+    align-content: start;
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  #game {
+    width: 100vw;
+    height: calc(100vw * 9 / 16);
+    margin-top: 78px;
+  }
+  #hud {
+    width: 100vw;
+    flex-wrap: nowrap;
+  }
+  .hud-left, .hud-right { flex-wrap: nowrap; }
+  .chip { font-size: 10px; padding: 4px 5px; }
+  .icon-btn { width: 36px; height: 36px; }
+  #hud { gap: 4px; padding: 0 6px; }
+  .hud-left, .hud-right { gap: 4px; }
+  #toast { top: calc(86px + env(safe-area-inset-top)); max-width: calc(100vw - 24px); }
+  #title.overlay { align-items: center; padding: 16px; }
+  #joystick {
+    width: 136px;
+    height: 136px;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+  #touch-actions { bottom: calc(22px + env(safe-area-inset-bottom)); }
+  #prompt { bottom: calc(168px + env(safe-area-inset-bottom)); }
+  #dialogue.overlay { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
+
+/* Paisagem baixa: controles sobrepostos nos cantos, sem cobrir o HUD. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #game {
+    width: min(100vw, calc(100dvh * 16 / 9));
+    height: min(100dvh, calc(100vw * 9 / 16));
+  }
+  #joystick {
+    width: 108px;
+    height: 108px;
+  }
+  #joystick-knob {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+  }
+  .touch-btn { min-height: 48px; min-width: 64px; font-size: 12px; }
+  #btn-act { min-height: 52px; }
+  #touch-actions { grid-template-columns: 64px 64px; gap: 8px; }
+  #prompt { bottom: 12px; font-size: 12px; }
+  .panel { padding: 12px; }
+  h1 { font-size: 28px; }
+  .menu { margin: 8px 0; }
+  #title.overlay { align-items: center; padding: 8px; }
+  .chart-panel canvas { width: min(420px, 70vw); max-height: 42dvh; }
+  .chart-panel .hint { display: none; }
+  #shop-list { max-height: 46dvh; overflow: auto; }
 }

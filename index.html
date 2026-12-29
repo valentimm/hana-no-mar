@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Hana no Mar</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%231a7f90'/><rect x='4' y='3' width='3' height='4' fill='%232a3038'/><rect x='9' y='3' width='3' height='4' fill='%232a3038'/><rect x='5' y='6' width='6' height='6' fill='%23f7f1e4'/><rect x='6' y='8' width='1' height='1' fill='%233ec6ff'/><rect x='9' y='8' width='1' height='1' fill='%233ec6ff'/><rect x='5' y='12' width='6' height='2' fill='%23d64545'/></svg>" />
   <meta name="description" content="Aventura pixel art de barco e ilhas com a husky Hana." />
@@ -26,9 +26,9 @@
         <div class="hud-right">
           <div class="chip" id="hud-coins">Conchas 0</div>
           <div class="chip" id="hud-hull">Casco 100</div>
-          <button type="button" class="icon-btn" id="btn-mute" title="Som (V)">♪</button>
-          <button type="button" class="icon-btn" id="btn-map" title="Carta náutica (M)">▣</button>
-          <button type="button" class="icon-btn" id="btn-pause" title="Pausa (Esc)">II</button>
+          <button type="button" class="icon-btn" id="btn-mute" title="Som (V)" aria-label="Som">♪</button>
+          <button type="button" class="icon-btn" id="btn-map" title="Carta náutica (M)" aria-label="Mapa">▣</button>
+          <button type="button" class="icon-btn" id="btn-pause" title="Pausa (Esc)" aria-label="Pausa">II</button>
         </div>
       </div>
 
@@ -45,7 +45,8 @@
             <button type="button" id="btn-new">Novo Jogo</button>
             <button type="button" id="btn-help">Como Jogar</button>
           </div>
-          <p class="hint">WASD ou setas · E / Espaço · F late · M carta · V som</p>
+          <p class="hint hint-desktop">WASD ou setas · E / Espaço · F late · M carta · V som</p>
+          <p class="hint hint-touch">Toque em Novo Jogo. Use o direcional e os botões na tela.</p>
         </div>
       </div>
 
@@ -60,6 +61,7 @@
             <li><b>Carta:</b> M ou Tab abre o mapa com névoa de guerra.</li>
             <li><b>Missão:</b> reúna os 4 Fragmentos da Bússola Estelar para chegar à Ilha da Aurora.</li>
             <li><b>Loja:</b> no Porto Patinha, troque conchas por melhorias do barco.</li>
+            <li><b>Celular:</b> o direcional move a Hana e o barco. Interagir, Turbo e Latir ficam à direita. Mapa, Som e Pausa ficam no topo.</li>
           </ul>
           <button type="button" id="btn-help-close">Voltar</button>
         </div>
@@ -100,6 +102,17 @@
           <canvas id="chart-canvas" width="320" height="220"></canvas>
           <p class="hint">A névoa some conforme a Hana explora. M ou Esc fecha.</p>
           <button type="button" id="btn-chart-close">Fechar</button>
+        </div>
+      </div>
+
+      <div id="touch-controls" class="hidden" aria-hidden="true">
+        <div id="joystick" aria-label="Direcional">
+          <div id="joystick-knob"></div>
+        </div>
+        <div id="touch-actions">
+          <button type="button" class="touch-btn" id="btn-bark">Latir</button>
+          <button type="button" class="touch-btn" id="btn-boost">Turbo</button>
+          <button type="button" class="touch-btn touch-btn-main" id="btn-act">Interagir</button>
         </div>
       </div>
 
