@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Hana no Mar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%231a7f90'/><rect x='4' y='3' width='3' height='4' fill='%232a3038'/><rect x='9' y='3' width='3' height='4' fill='%232a3038'/><rect x='5' y='6' width='6' height='6' fill='%23f7f1e4'/><rect x='6' y='8' width='1' height='1' fill='%233ec6ff'/><rect x='9' y='8' width='1' height='1' fill='%233ec6ff'/><rect x='5' y='12' width='6' height='2' fill='%23d64545'/></svg>" />
+  <meta name="description" content="Aventura pixel art de barco e ilhas com a husky Hana." />
+  <meta property="og:title" content="Hana no Mar" />
+  <meta property="og:image" content="/og.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="480" height="270" aria-label="Hana no Mar"></canvas>
+    <div id="ui">
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="chip" id="hud-place">Porto Patinha</div>
+          <div class="chip" id="hud-quest">Fragmentos 0/4</div>
+        </div>
+        <div class="hud-right">
+          <div class="chip" id="hud-coins">Conchas 0</div>
+          <div class="chip" id="hud-hull">Casco 100</div>
+          <button type="button" class="icon-btn" id="btn-mute" title="Som (V)">♪</button>
+          <button type="button" class="icon-btn" id="btn-map" title="Carta náutica (M)">▣</button>
+          <button type="button" class="icon-btn" id="btn-pause" title="Pausa (Esc)">II</button>
+        </div>
+      </div>
+
+      <div id="prompt" class="hidden"></div>
+      <div id="toast" class="hidden"></div>
+
+      <div id="title" class="overlay">
+        <div class="panel title-panel">
+          <p class="eyebrow">Uma aventura de maré e faro</p>
+          <h1>Hana no Mar</h1>
+          <p class="subtitle">A husky siberiana, o veleiro de madeira e quatro fragmentos perdidos no arquipélago.</p>
+          <div class="menu">
+            <button type="button" id="btn-continue" class="hidden">Continuar</button>
+            <button type="button" id="btn-new">Novo Jogo</button>
+            <button type="button" id="btn-help">Como Jogar</button>
+          </div>
+          <p class="hint">WASD ou setas · E / Espaço · F late · M carta · V som</p>
+        </div>
+      </div>
+
+      <div id="help" class="overlay hidden">
+        <div class="panel">
+          <h2>Como Jogar</h2>
+          <ul class="help-list">
+            <li><b>No mar:</b> WASD ou setas para virar e velejar. Shift dá um impulso de vela.</li>
+            <li><b>Atracar:</b> chegue perto de um cais ou enseada e aperte E ou Espaço.</li>
+            <li><b>Na ilha:</b> ande com WASD. E cava, fala e embarca de novo.</li>
+            <li><b>Faro:</b> F faz a Hana latir e revela pistas por perto.</li>
+            <li><b>Carta:</b> M ou Tab abre o mapa com névoa de guerra.</li>
+            <li><b>Missão:</b> reúna os 4 Fragmentos da Bússola Estelar para chegar à Ilha da Aurora.</li>
+            <li><b>Loja:</b> no Porto Patinha, troque conchas por melhorias do barco.</li>
+          </ul>
+          <button type="button" id="btn-help-close">Voltar</button>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <div class="panel">
+          <h2>Pausa</h2>
+          <p>O mar espera. A Hana também.</p>
+          <div class="menu">
+            <button type="button" id="btn-resume">Continuar</button>
+            <button type="button" id="btn-pause-help">Controles</button>
+            <button type="button" id="btn-title">Tela Inicial</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="dialogue" class="overlay hidden">
+        <div class="panel dialogue-panel">
+          <div class="speaker" id="dlg-name">Hana</div>
+          <p id="dlg-text"></p>
+          <button type="button" id="btn-dlg">Continuar</button>
+        </div>
+      </div>
+
+      <div id="shop" class="overlay hidden">
+        <div class="panel shop-panel">
+          <h2>Loja do Porto Patinha</h2>
+          <p id="shop-coins">Conchas: 0</p>
+          <div id="shop-list"></div>
+          <button type="button" id="btn-shop-close">Fechar</button>
+        </div>
+      </div>
+
+      <div id="chart" class="overlay hidden">
+        <div class="panel chart-panel">
+          <h2>Carta Náutica</h2>
+          <canvas id="chart-canvas" width="320" height="220"></canvas>
+          <p class="hint">A névoa some conforme a Hana explora. M ou Esc fecha.</p>
+          <button type="button" id="btn-chart-close">Fechar</button>
+        </div>
+      </div>
+
+      <div id="ending" class="overlay hidden">
+        <div class="panel">
+          <h2>A Aurora da Hana</h2>
+          <p id="ending-text">A Bússola Estelar voltou a brilhar. O norte agora tem um nome: casa.</p>
+          <button type="button" id="btn-ending">Continuar navegando</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
